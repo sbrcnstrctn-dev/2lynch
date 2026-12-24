@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2LYNCH scanner</title>
+<style>
+:root{--bg:#f3f5f8;--fg:#14213d;--card:#fff;--line:#d5dbe5;--on:#0b7a53;--off:#8a93a5;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101a30;--fg:#e8edf7;--card:#172441;--line:#2b3b5e;--on:#35c991;--off:#7884a0}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;padding:16px;max-width:900px;margin:auto}
+button{font:700 18px monospace;width:40px;height:44px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--bg)}
+article{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin:10px 0}
+a{color:inherit;font-weight:700;font-size:18px}
+.t{display:inline-block;width:28px;text-align:center;margin:8px 4px 0 0;border:1px solid var(--line);font:700 15px/28px monospace;color:var(--off);text-decoration:line-through}
+.t.y{background:var(--on);color:var(--bg);text-decoration:none}
+small{color:var(--off)}
+</style>
+<h1>2LYNCH scanner</h1><p id="meta">Loading…</p>
+<p>Letter dabao, sirf wahi stocks dikhenge jo us rule me pass hain.</p><div id="f"></div><main id="list"></main>
+<script>
+const K=["2","L","Y","N","C","H"],on=new Set();let D;
+function draw(){
+ const r=D.rows.filter(x=>[...on].every(k=>x.checks[k]));
+ list.innerHTML=r.length?r.map(x=>`<article><a target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(x.symbol.replace(/[&-]/g,"_"))}">${x.symbol}</a> ₹${x.close} (+${x.gain}%) · ${x.score}/6<br><small>Volume ${x.vol_x}x · Stop ₹${x.stop} (${x.risk}%) · Base ${x.base_days} din</small><br>${K.map(k=>`<span class="t ${x.checks[k]?"y":""}">${k}</span>`).join("")}</article>`).join(""):"<p>Is filter me koi stock nahi. Kam letters chuno.</p>";
+}
+K.forEach(k=>{const b=document.createElement("button");b.textContent=k;b.ariaPressed=false;b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);b.ariaPressed=on.has(k);if(D)draw()};f.append(b," ")});
+fetch("results.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j;meta.textContent=`${j.date} · ${j.scanned} stocks scan hue · ${j.rows.length} breakouts`;draw()}).catch(()=>meta.textContent="results.json nahi mila. Actions tab se workflow run karo.");
+</script></html>
