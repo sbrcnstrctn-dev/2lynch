@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2LYNCH scanner</title>
+<style>
+:root{--bg:#f3f5f8;--fg:#14213d;--card:#fff;--line:#d5dbe5;--on:#0b7a53;--off:#8a93a5;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101a30;--fg:#e8edf7;--card:#172441;--line:#2b3b5e;--on:#35c991;--off:#7884a0}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif;padding:16px;max-width:900px;margin:auto}
+button{font:700 18px monospace;width:40px;height:44px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--bg)}
+article{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin:10px 0}
+a{color:inherit;font-weight:700;font-size:18px}
+.t{display:inline-block;width:28px;text-align:center;margin:8px 4px 0 0;border:1px solid var(--line);font:700 15px/28px monospace;color:var(--off);text-decoration:line-through}
+.t.y{background:var(--on);color:var(--bg);text-decoration:none}
+small{color:var(--off)}
+canvas{display:block;width:100%;height:300px;margin-top:10px}
+</style>
+<h1>2LYNCH scanner</h1><p id="meta">Loading…</p>
+<p>Letter dabao, sirf wahi stocks dikhenge jo us rule me pass hain.</p><div id="f"></div><main id="list"></main>
+<script>
+const K=["2","L","Y","N","C","H"],on=new Set();let D;
+function draw(){
+ const r=D.rows.filter(x=>[...on].every(k=>x.checks[k]));
+ list.innerHTML=r.length?r.map(x=>`<article><a target="_blank" rel="noopener" href="https://www.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(x.symbol.replace(/[&-]/g,"_"))}">${x.symbol}</a> ₹${x.close} (+${x.gain}%) · ${x.score}/6<br><small>Volume ${x.vol_x}x · Stop ₹${x.stop} (${x.risk}%) · Base ${x.base_days} din</small><br>${K.map(k=>`<span class="t ${x.checks[k]?"y":""}">${k}</span>`).join("")}<canvas></canvas><small>MA: 10 (neela), 20 (narangi), 50 (baingani) · laal line = stop</small></article>`).join(""):"<p>Is filter me koi stock nahi. Kam letters chuno.</p>";
+ list.querySelectorAll("canvas").forEach((c,i)=>chart(c,r[i]));
+}
+function chart(cv,x){
+ const W=cv.clientWidth,H=300,s=devicePixelRatio||1;cv.width=W*s;cv.height=H*s;
+ const g=cv.getContext("2d");g.scale(s,s);
+ const css=n=>getComputedStyle(document.body).getPropertyValue(n);
+ const all=x.bars,from=Math.max(0,all.length-(W<500?70:130)),b=all.slice(from);
+ const hi=Math.max(...b.map(d=>d[2])),lo=Math.min(x.stop,...b.map(d=>d[3])),mv=Math.max(1,...b.map(d=>d[5]));
+ const w=(W-55)/b.length,X=i=>i*w+w/2,Y=p=>8+(hi-p)/(hi-lo||1)*212;
+ const line=(y,col,t)=>{g.strokeStyle=col;g.beginPath();g.moveTo(0,y);g.lineTo(W-55,y);g.stroke();g.fillStyle=col;g.fillText(t,W-50,y+4)};
+ g.font="11px sans-serif";
+ line(Y(hi),css("--line"),hi.toFixed(1));line(Y(lo),css("--line"),lo.toFixed(1));
+ b.forEach((d,i)=>{const col=d[4]>=d[1]?css("--on"):"#e0525c";g.fillStyle=g.strokeStyle=col;
+  g.beginPath();g.moveTo(X(i),Y(d[2]));g.lineTo(X(i),Y(d[3]));g.stroke();
+  g.fillRect(X(i)-w*.35,Y(Math.max(d[1],d[4])),w*.7,Math.max(1,Math.abs(Y(d[1])-Y(d[4]))));
+  g.globalAlpha=.5;g.fillRect(X(i)-w*.35,282-d[5]/mv*50,w*.7,d[5]/mv*50);g.globalAlpha=1});
+ [[10,"#3b82f6"],[20,"#f59e0b"],[50,"#a855f7"]].forEach(([n,col])=>{g.strokeStyle=col;g.beginPath();let go=false;
+  b.forEach((d,i)=>{const j=from+i;if(j<n-1)return;const m=all.slice(j-n+1,j+1).reduce((a,q)=>a+q[4],0)/n;
+   if(m>hi||m<lo){go=false;return}go?g.lineTo(X(i),Y(m)):g.moveTo(X(i),Y(m));go=true});g.stroke()});
+ line(Y(x.stop),"#e0525c",x.stop);
+ g.fillStyle=css("--off");g.fillText(b[0][0],0,297);g.textAlign="right";g.fillText(b[b.length-1][0],W-55,297);
+}
+onresize=()=>D&&draw();
+K.forEach(k=>{const b=document.createElement("button");b.textContent=k;b.ariaPressed=false;b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);b.ariaPressed=on.has(k);if(D)draw()};f.append(b," ")});
+fetch("results.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j;meta.textContent=`${j.date} · ${j.scanned} stocks scan hue · ${j.rows.length} breakouts`;draw()}).catch(()=>meta.textContent="results.json nahi mila. Actions tab se workflow run karo.");
+</script></html>

@@ -73,7 +73,11 @@ def main():
     for s, d in frames.items():
         if d.index[-1] != last: continue
         res = check(d)
-        if res: rows.append({"symbol": s, **res})
+        if res:
+            t = d.tail(180)
+            bars = [[str(i.date()), *[round(float(x), 2) for x in r[:4]], int(r[4])]
+                    for i, r in zip(t.index, t[["Open", "High", "Low", "Close", "Volume"]].values)]
+            rows.append({"symbol": s, **res, "bars": bars})
     rows.sort(key=lambda r: (-r["score"], r["risk"]))
     os.makedirs("public", exist_ok=True)
     with open("public/results.json", "w") as f:
